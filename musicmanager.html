@@ -1,0 +1,1210 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>楽曲管理</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: #0F1A2E;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, #0F1A2E 0%, #1a2f4a 100%);
+        }
+
+        .header {
+            padding: 16px 20px;
+            background: rgba(15, 26, 46, 0.95);
+            border-bottom: 1px solid rgba(0, 217, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 100;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .header-icons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(0, 217, 255, 0.1);
+            color: #00D9FF;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .icon-btn:active {
+            background: rgba(0, 217, 255, 0.2);
+            transform: scale(0.95);
+        }
+
+        .tab-bar {
+            display: flex;
+            background: rgba(15, 26, 46, 0.95);
+            border-top: 1px solid rgba(0, 217, 255, 0.1);
+            flex-shrink: 0;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tab-btn.active {
+            color: #00D9FF;
+            border-bottom-color: #00D9FF;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .pages-container {
+            display: flex;
+            height: 100%;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .page {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            flex-shrink: 0;
+            scroll-behavior: smooth;
+            padding: 16px 0;
+        }
+
+        .page::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .page::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .page::-webkit-scrollbar-thumb {
+            background: rgba(0, 217, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        .song-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.05);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            touch-action: pan-y;
+            cursor: pointer;
+        }
+
+        .song-item:active {
+            background: rgba(0, 217, 255, 0.05);
+        }
+
+        .song-item.swiping {
+            overflow: visible;
+        }
+
+        .song-content {
+            flex: 1;
+            min-width: 0;
+            position: relative;
+            z-index: 2;
+            transition: transform 0.2s ease;
+        }
+
+        .song-item.swiping .song-content {
+            transform: translateX(-60px);
+        }
+
+        .song-name {
+            font-size: 15px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+
+        .song-artist {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.6);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+.menu-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: transparent;
+            color: rgba(0, 217, 255, 0.7);
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 8px;
+            position: relative;
+            z-index: 3;
+            -webkit-tap-highlight-color: transparent;
+            flex-shrink: 0;
+        }
+
+        .delete-bg {
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 100%;
+            background: #FF6B6B;
+            display: flex;
+            align-items: center;
+            padding-right: 16px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 1;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #1a2f4a;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: rgba(0, 217, 255, 0.7);
+            font-size: 24px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #00D9FF;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(0, 217, 255, 0.05);
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: rgba(0, 217, 255, 0.5);
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-footer {
+            padding: 20px;
+            border-top: 1px solid rgba(0, 217, 255, 0.1);
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-primary {
+            background: #00D9FF;
+            color: #0F1A2E;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.95);
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background: rgba(0, 217, 255, 0.1);
+            color: #00D9FF;
+            border: 1px solid rgba(0, 217, 255, 0.3);
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.95);
+            background: rgba(0, 217, 255, 0.15);
+        }
+
+        .song-list-modal {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .song-selection-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .song-checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.05);
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .song-checkbox-item:active {
+            background: rgba(0, 217, 255, 0.05);
+        }
+
+        .song-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 217, 255, 0.5);
+            border-radius: 4px;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .song-checkbox.checked {
+            background: #00D9FF;
+            border-color: #00D9FF;
+        }
+
+        .song-checkbox.checked::after {
+            content: '✓';
+            color: #0F1A2E;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .song-selection-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .song-selection-name {
+            font-size: 15px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+
+        .song-selection-artist {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.6);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 40px 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-text {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .empty-subtext {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .floating-fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00D9FF, #0099CC);
+            border: none;
+            color: #0F1A2E;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0, 217, 255, 0.4);
+            z-index: 50;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .floating-fab:active {
+            transform: scale(0.9);
+            box-shadow: 0 2px 10px rgba(0, 217, 255, 0.3);
+        }
+
+        .add-list-btn {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px dashed rgba(0, 217, 255, 0.3);
+            border-radius: 8px;
+            background: transparent;
+            color: #00D9FF;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            margin: 16px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .add-list-btn:active {
+            background: rgba(0, 217, 255, 0.1);
+            border-color: rgba(0, 217, 255, 0.5);
+        }
+
+        .section-title {
+            padding: 12px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #00D9FF;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: rgba(0, 217, 255, 0.05);
+            margin-top: 8px;
+        }
+
+        .list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(0, 217, 255, 0.05);
+            border-radius: 8px;
+            margin: 0 16px 8px;
+        }
+
+        .list-name {
+            font-size: 15px;
+            font-weight: 500;
+            flex: 1;
+        }
+
+        .list-count {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.6);
+            background: rgba(0, 217, 255, 0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+            margin-right: 8px;
+        }
+
+        .menu {
+            position: fixed;
+            background: #1a2f4a;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            min-width: 200px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .menu.active {
+            display: block;
+        }
+
+        .menu-item {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            text-align: left;
+            cursor: pointer;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.1);
+            transition: background 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item:active {
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        .menu-item.danger {
+            color: #FF6B6B;
+        }
+
+        @media (max-width: 480px) {
+            .modal {
+                max-height: 100vh;
+                border-radius: 16px 16px 0 0;
+            }
+
+            .floating-fab {
+                bottom: 80px;
+                right: 16px;
+                box-shadow: 0 4px 12px rgba(0, 217, 255, 0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1>楽曲管理</h1>
+
+            <div class="header-icons">
+                <button class="icon-btn" id="addSongBtn" title="楽曲を追加">+</button>
+
+            </div>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" id="tabSongs">楽曲</button>
+            <button class="tab-btn" id="tabLists">プレイリスト</button>
+
+        </div>
+
+        <div class="content-area">
+            <div class="pages-container" id="pagesContainer">
+                <div class="page" id="songsPage"></div>
+                <div class="page" id="listsPage"></div>
+            </div>
+        </div>
+    </div>
+
+        <!-- 楽曲追加・編集モーダル -->
+    <div class="modal-overlay" id="addSongModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="addSongTitle">楽曲を追加</h2>
+                <button class="modal-close" id="closeSongModal">&times;</button>
+            </div>
+            <div class="modal-content">
+                <div class="form-group">
+                    <label for="songName">楽曲名</label>
+                    <input type="text" id="songName" placeholder="楽曲名を入力してください">
+                </div>
+                <div class="form-group">
+                    <label for="songArtist">アーティスト</label>
+                    <input type="text" id="songArtist" placeholder="アーティスト名を入力してください">
+                </div>
+                <div class="form-group">
+                    <label for="songUrl">URL</label>
+                    <input type="url" id="songUrl" placeholder="https://example.com/song">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelSongBtn">キャンセル</button>
+                <button class="btn btn-primary" id="saveSongBtn">保存</button>
+            </div>
+        </div>
+    </div>
+    <!-- プレイリスト作成モーダル -->
+    <div class="modal-overlay" id="createListModal">
+        <div class="modal song-list-modal">
+            <div class="modal-header">
+                <h2>プレイリストを作成</h2>
+                <button class="modal-close" id="closeListModal">&times;</button>
+            </div>
+            <div class="modal-content">
+                <div class="form-group">
+                    <label for="listName">プレイリスト名</label>
+                    <input type="text" id="listName" placeholder="プレイリスト名を入力してください">
+                </div>
+                <div class="form-group">
+                    <label for="listDescription">説明</label>
+                    <textarea id="listDescription" placeholder="プレイリストの説明を入力してください（任意）"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>曲を選択（複数選択可）</label>
+                    <div class="song-selection-list" id="songSelectionList"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelListBtn">キャンセル</button>
+                <button class="btn btn-primary" id="saveListBtn">作成</button>
+            </div>
+        </div>
+    </div>
+    <!-- 楽曲メニュー -->
+    <div class="menu" id="songMenu"></div>
+
+    <!-- プレイリストメニュー -->
+    <div class="menu" id="listMenu"></div>
+
+    <script>
+        var app = {
+            currentPage: 0,
+            songs: [],
+            lists: [],
+            editingSong: null,
+            selectedSongsForList: [],
+
+            init: function() {
+                this.loadData();
+                this.setupEventListeners();
+                this.render();
+            },
+
+            setupEventListeners: function() {
+                var self = this;
+
+                document.getElementById('addSongBtn').addEventListener('click', function() {
+                    self.showAddModal();
+                });
+
+                document.getElementById('tabSongs').addEventListener('click', function() {
+                    self.currentPage = 0;
+                    self.render();
+                });
+
+                document.getElementById('tabLists').addEventListener('click', function() {
+                    self.currentPage = 1;
+                    self.render();
+                });
+
+                document.getElementById('closeSongModal').addEventListener('click', function() {
+                    document.getElementById('addSongModal').classList.remove('active');
+                });
+
+                document.getElementById('cancelSongBtn').addEventListener('click', function() {
+                    document.getElementById('addSongModal').classList.remove('active');
+                });
+
+                document.getElementById('saveSongBtn').addEventListener('click', function() {
+                    self.saveSong();
+                });
+
+                document.getElementById('closeListModal').addEventListener('click', function() {
+                    document.getElementById('createListModal').classList.remove('active');
+                });
+
+                document.getElementById('cancelListBtn').addEventListener('click', function() {
+                    document.getElementById('createListModal').classList.remove('active');
+                });
+
+                document.getElementById('saveListBtn').addEventListener('click', function() {
+                    self.saveList();
+                });
+
+                document.addEventListener('click', function(e) {
+                    var songMenu = document.getElementById('songMenu');
+                    var listMenu = document.getElementById('listMenu');
+                    if (songMenu.classList.contains('active') && !e.target.closest('.menu-btn') && !e.target.closest('.menu')) {
+                        songMenu.classList.remove('active');
+                    }
+                    if (listMenu.classList.contains('active') && !e.target.closest('.menu-btn') && !e.target.closest('.menu')) {
+                        listMenu.classList.remove('active');
+                    }
+                });
+            },
+
+            loadData: function() {
+                var data = localStorage.getItem('musicData');
+                if (data) {
+                    var parsed = JSON.parse(data);
+                    this.songs = parsed.songs || [];
+                    this.lists = parsed.lists || [];
+                }
+            },
+
+            saveData: function() {
+                localStorage.setItem('musicData', JSON.stringify({
+                    songs: this.songs,
+                    lists: this.lists
+                }));
+            },
+
+            normalizeUrl: function(url) {
+                url = (url || '').trim();
+                if (!url) {
+                    return '';
+                }
+                if (!/^https?:\/\//i.test(url)) {
+                    url = 'https://' + url;
+                }
+                return url;
+            },
+
+            showAddModal: function() {
+                var self = this;
+                document.getElementById('addSongTitle').textContent = this.editingSong ? '楽曲を編集' : '楽曲を追加';
+
+                if (this.editingSong) {
+                    document.getElementById('songName').value = this.editingSong.name;
+                    document.getElementById('songArtist').value = this.editingSong.artist;
+                    document.getElementById('songUrl').value = this.editingSong.url || '';
+                } else {
+                    document.getElementById('songName').value = '';
+                    document.getElementById('songArtist').value = '';
+                    document.getElementById('songUrl').value = '';
+                }
+
+                document.getElementById('addSongModal').classList.add('active');
+            },
+
+            saveSong: function() {
+                var name = document.getElementById('songName').value.trim();
+                var artist = document.getElementById('songArtist').value.trim();
+                var url = this.normalizeUrl(document.getElementById('songUrl').value);
+
+                if (!name || !artist) {
+                    alert('楽曲名とアーティスト名を入力してください');
+                    return;
+                }
+
+                if (this.editingSong) {
+                    this.editingSong.name = name;
+                    this.editingSong.artist = artist;
+                    this.editingSong.url = url;
+                    this.editingSong = null;
+                } else {
+                    this.songs.push({
+                        id: Date.now(),
+                        name: name,
+                        artist: artist,
+                        url: url
+                    });
+                }
+
+                this.saveData();
+                document.getElementById('addSongModal').classList.remove('active');
+                this.render();
+            },
+
+            deleteSong: function(id) {
+                this.songs = this.songs.filter(function(s) { return s.id !== id; });
+                this.lists.forEach(function(list) {
+                    list.songIds = list.songIds.filter(function(sid) { return sid !== id; });
+                });
+                this.saveData();
+                this.render();
+            },
+
+            addToList: function(listId, songId) {
+                var list = this.lists.find(function(l) { return l.id === listId; });
+                if (list && !list.songIds.includes(songId)) {
+                    list.songIds.push(songId);
+                    this.saveData();
+                    this.render();
+                }
+            },
+
+            removeFromList: function(listId, songId) {
+                var list = this.lists.find(function(l) { return l.id === listId; });
+                if (list) {
+                    list.songIds = list.songIds.filter(function(id) { return id !== songId; });
+                    this.saveData();
+                    this.render();
+                }
+            },
+
+            showCreateListModal: function() {
+                var self = this;
+                this.selectedSongsForList = [];
+                document.getElementById('listName').value = '';
+                document.getElementById('listDescription').value = '';
+
+                var songSelectionList = document.getElementById('songSelectionList');
+                songSelectionList.innerHTML = '';
+
+                if (this.songs.length === 0) {
+                    songSelectionList.innerHTML = '<div class="empty-state"><div class="empty-text">楽曲がありません</div></div>';
+                } else {
+                    this.songs.forEach(function(song) {
+                        var item = document.createElement('div');
+                        item.className = 'song-checkbox-item';
+
+                        var checkbox = document.createElement('div');
+                        checkbox.className = 'song-checkbox';
+                        checkbox.dataset.songId = song.id;
+
+                        var info = document.createElement('div');
+                        info.className = 'song-selection-info';
+
+                        var name = document.createElement('div');
+                        name.className = 'song-selection-name';
+                        name.textContent = song.name;
+                        info.appendChild(name);
+
+                        var artist = document.createElement('div');
+                        artist.className = 'song-selection-artist';
+                        artist.textContent = song.artist;
+                        info.appendChild(artist);
+
+                        item.appendChild(checkbox);
+                        item.appendChild(info);
+
+                        item.addEventListener('click', function() {
+                            checkbox.classList.toggle('checked');
+                            if (checkbox.classList.contains('checked')) {
+                                if (!self.selectedSongsForList.includes(song.id)) {
+                                    self.selectedSongsForList.push(song.id);
+                                }
+                            } else {
+                                self.selectedSongsForList = self.selectedSongsForList.filter(function(id) {
+                                    return id !== song.id;
+                                });
+                            }
+                        });
+
+                        songSelectionList.appendChild(item);
+                    });
+                }
+
+                document.getElementById('createListModal').classList.add('active');
+            },
+
+            saveList: function() {
+                var name = document.getElementById('listName').value.trim();
+                var description = document.getElementById('listDescription').value.trim();
+
+                if (!name) {
+                    alert('プレイリスト名を入力してください');
+                    return;
+                }
+
+                this.lists.push({
+                    id: Date.now(),
+                    name: name,
+                    description: description,
+                    type: 'custom',
+                    songIds: this.selectedSongsForList.slice()
+                });
+
+                this.saveData();
+                document.getElementById('createListModal').classList.remove('active');
+                this.currentPage = 1;
+                this.render();
+            },
+
+            renderSongItem: function(song, onDelete, showMenu, isInList) {
+                var self = this;
+                var item = document.createElement('div');
+                item.className = 'song-item';
+
+                var content = document.createElement('div');
+                content.className = 'song-content';
+
+                var name = document.createElement('div');
+                name.className = 'song-name';
+                name.textContent = song.name;
+                content.appendChild(name);
+
+                var artist = document.createElement('div');
+                artist.className = 'song-artist';
+                artist.textContent = song.artist;
+                content.appendChild(artist);
+
+                item.appendChild(content);
+
+                if (song.url) {
+                    item.title = 'URLを開く';
+                    item.addEventListener('click', function() {
+                        var opened = window.open(song.url, '_blank', 'noopener');
+                        if (!opened) {
+                            window.location.href = song.url;
+                        }
+                    });
+                }
+
+                if (showMenu) {
+                    var menuBtn = document.createElement('button');
+                    menuBtn.className = 'menu-btn';
+                    menuBtn.textContent = '⋯';
+                    menuBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        self.showSongMenu(song, onDelete, isInList);
+                    });
+                    item.appendChild(menuBtn);
+                }
+
+                return item;
+            },
+
+            showSongMenu: function(song, onDelete, isInList) {
+                var self = this;
+                var menu = document.getElementById('songMenu');
+                menu.innerHTML = '';
+
+                var editBtn = document.createElement('button');
+                editBtn.className = 'menu-item';
+                editBtn.textContent = '編集';
+                editBtn.addEventListener('click', function() {
+                    self.editingSong = song;
+                    self.showAddModal();
+                    menu.classList.remove('active');
+                });
+                menu.appendChild(editBtn);
+
+                var customLists = this.lists.filter(function(l) { return l.type === 'custom'; });
+                if (customLists.length > 0 && !isInList) {
+                    var label = document.createElement('div');
+                    label.style.padding = '8px 16px';
+                    label.style.fontSize = '12px';
+                    label.style.color = 'rgba(255,255,255,0.4)';
+                    label.textContent = 'プレイリストに追加';
+                    menu.appendChild(label);
+
+                    customLists.forEach(function(list) {
+                        var btn = document.createElement('button');
+                        btn.className = 'menu-item';
+                        btn.style.paddingLeft = '24px';
+                        btn.style.fontSize = '14px';
+                        btn.textContent = (list.songIds.includes(song.id) ? '✓ ' : '') + list.name;
+                        btn.addEventListener('click', function() {
+                            if (!list.songIds.includes(song.id)) {
+                                self.addToList(list.id, song.id);
+                            }
+                            menu.classList.remove('active');
+                        });
+                        menu.appendChild(btn);
+                    });
+                }
+
+                var deleteBtn = document.createElement('button');
+                deleteBtn.className = 'menu-item danger';
+                deleteBtn.textContent = '🗑 ' + (isInList ? 'リストから削除' : '削除');
+                deleteBtn.addEventListener('click', function() {
+                    onDelete();
+                    menu.classList.remove('active');
+                });
+                menu.appendChild(deleteBtn);
+
+                menu.classList.add('active');
+            },
+
+            render: function() {
+                var self = this;
+                var pagesContainer = document.getElementById('pagesContainer');
+                var tabSongs = document.getElementById('tabSongs');
+                var tabLists = document.getElementById('tabLists');
+
+                tabSongs.classList.toggle('active', this.currentPage === 0);
+                tabLists.classList.toggle('active', this.currentPage === 1);
+
+                pagesContainer.style.transform = 'translateX(' + (-this.currentPage * 100) + '%)';
+
+                var songsPage = document.getElementById('songsPage');
+                songsPage.innerHTML = '';
+
+                // ホーム画面にプレイリスト作成ボタンを常時表示
+                var createPlaylistContainer = document.createElement('div');
+                createPlaylistContainer.style.padding = '16px';
+                createPlaylistContainer.style.paddingBottom = '0';
+
+                var createPlaylistBtn = document.createElement('button');
+                createPlaylistBtn.className = 'add-list-btn';
+                createPlaylistBtn.textContent = '+ 新しいプレイリストを作成';
+                createPlaylistBtn.style.margin = '0 0 16px 0';
+                createPlaylistBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    self.showCreateListModal();
+                });
+                createPlaylistContainer.appendChild(createPlaylistBtn);
+                songsPage.appendChild(createPlaylistContainer);
+
+                if (this.songs.length === 0) {
+                    songsPage.innerHTML += '<div class="empty-state"><div class="empty-icon">🎼</div><div class="empty-text">楽曲がまだありません</div><div class="empty-subtext">＋ボタンから楽曲を追加してください</div></div>';
+                } else {
+                    this.songs.forEach(function(song) {
+                        songsPage.appendChild(self.renderSongItem(song, function() {
+                            self.deleteSong(song.id);
+                        }, true, false));
+                    });
+                }
+
+                var listsPage = document.getElementById('listsPage');
+                listsPage.innerHTML = '<div style="padding: 16px;"></div>';
+                var listsContainer = listsPage.querySelector('div');
+
+                var customLists = this.lists.filter(function(l) { return l.type === 'custom'; });
+                if (customLists.length > 0) {
+                    var title = document.createElement('div');
+                    title.className = 'section-title';
+                    title.textContent = 'プレイリスト';
+                    listsContainer.appendChild(title);
+
+                    customLists.forEach(function(list) {
+                        var listDiv = document.createElement('div');
+                        listDiv.style.marginBottom = '20px';
+
+                        var header = document.createElement('div');
+                        header.className = 'list-header';
+
+                        var nameDiv = document.createElement('div');
+                        nameDiv.className = 'list-name';
+                        nameDiv.textContent = list.name;
+                        header.appendChild(nameDiv);
+
+                        var countDiv = document.createElement('div');
+                        countDiv.className = 'list-count';
+                        countDiv.textContent = list.songIds.length;
+                        header.appendChild(countDiv);
+
+                        var menuBtn = document.createElement('button');
+                        menuBtn.className = 'menu-btn';
+                        menuBtn.textContent = '⋯';
+                        menuBtn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            self.showListMenu(list);
+                        });
+                        header.appendChild(menuBtn);
+
+                        listDiv.appendChild(header);
+
+                        if (list.description) {
+                            var descDiv = document.createElement('div');
+                            descDiv.style.padding = '0 16px 8px';
+                            descDiv.style.fontSize = '13px';
+                            descDiv.style.color = 'rgba(255,255,255,0.6)';
+                            descDiv.textContent = list.description;
+                            listDiv.appendChild(descDiv);
+                        }
+
+                        if (list.songIds.length === 0) {
+                            var emptyDiv = document.createElement('div');
+                            emptyDiv.style.padding = '16px';
+                            emptyDiv.style.textAlign = 'center';
+                            emptyDiv.style.color = 'rgba(255,255,255,0.4)';
+                            emptyDiv.textContent = '楽曲がありません';
+                            listDiv.appendChild(emptyDiv);
+                        } else {
+                            list.songIds.forEach(function(songId) {
+                                var song = self.songs.find(function(s) { return s.id === songId; });
+                                if (song) {
+                                    listDiv.appendChild(self.renderSongItem(song, function() {
+                                        self.removeFromList(list.id, songId);
+                                    }, true, true));
+                                }
+                            });
+                        }
+
+                        listsContainer.appendChild(listDiv);
+                    });
+                }
+
+                var addBtn = document.createElement('button');
+                addBtn.className = 'add-list-btn';
+                addBtn.textContent = '+ 新しいプレイリストを作成';
+                addBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    self.showCreateListModal();
+                });
+                listsContainer.appendChild(addBtn);
+
+                var artists = self.songs.map(function(s) { return s.artist; });
+                artists = artists.filter(function(v, i, a) { return a.indexOf(v) === i; }).sort();
+                if (artists.length > 0) {
+                    var artistTitle = document.createElement('div');
+                    artistTitle.className = 'section-title';
+                    artistTitle.style.marginTop = '24px';
+                    artistTitle.textContent = 'アーティスト別';
+                    listsContainer.appendChild(artistTitle);
+
+                    artists.forEach(function(artist) {
+                        var artistSongs = self.songs.filter(function(s) { return s.artist === artist; });
+
+                        var artistDiv = document.createElement('div');
+                        artistDiv.style.marginBottom = '20px';
+
+                        var header = document.createElement('div');
+                        header.className = 'list-header';
+
+                        var nameDiv = document.createElement('div');
+                        nameDiv.className = 'list-name';
+                        nameDiv.textContent = artist;
+                        header.appendChild(nameDiv);
+
+                        var countDiv = document.createElement('div');
+                        countDiv.className = 'list-count';
+                        countDiv.textContent = artistSongs.length;
+                        header.appendChild(countDiv);
+
+                        artistDiv.appendChild(header);
+
+                        artistSongs.forEach(function(song) {
+                            artistDiv.appendChild(self.renderSongItem(song, function() {}, false, false));
+                        });
+
+                        listsContainer.appendChild(artistDiv);
+                    });
+                }
+
+                if (this.songs.length === 0 && this.lists.length === 0) {
+                    listsPage.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">リストがまだありません</div><div class="empty-subtext">楽曲を追加して、プレイリストを作成してください</div></div>';
+                }
+            },
+
+            showListMenu: function(list) {
+                var self = this;
+                var menu = document.getElementById('listMenu');
+                menu.innerHTML = '';
+
+                var deleteBtn = document.createElement('button');
+                deleteBtn.className = 'menu-item danger';
+                deleteBtn.textContent = '🗑 プレイリストを削除';
+                deleteBtn.addEventListener('click', function() {
+                    self.lists = self.lists.filter(function(l) { return l.id !== list.id; });
+                    self.saveData();
+                    self.render();
+                    menu.classList.remove('active');
+                });
+                menu.appendChild(deleteBtn);
+
+                menu.classList.add('active');
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>
+
